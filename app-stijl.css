@@ -1,0 +1,45 @@
+/* Planning Posthuis lokale app — aanpassingen die ALLEEN in de app-build gelden (niet in de webapp).
+ * AFAS-hulp: de knoppen "Kopieer" worden in de native app (Android) verborgen; op de telefoon kun je toch niet in AFAS.
+ * De waarde zelf (b.afas-waarde) blijft staan. Alleen als html.pp-native gezet is (platform.js). */
+html.pp-native:not(.pp-desktop):not(.pp-klembord) .afas-copy { display: none !important; } /* desktop: kopieerknoppen blijven (AFAS draait daar in de browser) */
+
+/* AFAS-hulp op smalle schermen (≤ 700 px), alleen native app: elke tabelrij wordt een compact kaartje,
+ * de velden staan onder elkaar als "label  waarde" in de kolomvolgorde van de tabel (= invulvolgorde in AFAS).
+ * Geen horizontaal scrollen. Labels komen uit afas-mobiel.js (data-label uit de kolomkop). */
+@media (max-width: 700px) {
+  html.pp-native .table-wrap:has(> table.afas-lijn) { overflow: visible; border: 0; background: transparent; }
+  html.pp-native table.afas-lijn { display: block; width: 100%; background: transparent; }
+  html.pp-native table.afas-lijn thead { display: none; }
+  html.pp-native table.afas-lijn tbody { display: block; }
+  html.pp-native table.afas-lijn tbody tr { display: block; border: 1px solid var(--line, #ddd); border-radius: 8px; background: var(--surface, #fff); padding: 4px 10px; margin: 0 0 8px; }
+  html.pp-native table.afas-lijn tbody tr:last-child { margin-bottom: 0; }
+  html.pp-native table.afas-lijn tbody td { display: grid; grid-template-columns: minmax(6.2em, 36%) 1fr; column-gap: 8px; align-items: baseline; padding: 5px 0; border-bottom: 1px solid #f0f0f0; text-align: left; }
+  html.pp-native table.afas-lijn tbody td:last-child { border-bottom: 0; }
+  html.pp-native table.afas-lijn tbody td::before { content: attr(data-label); font-size: 12px; font-weight: 600; color: #555; }
+  /* cellen zonder label (vinkje "gedaan", statuskolom): over de volle breedte, en verbergen als ze leeg zijn */
+  html.pp-native table.afas-lijn tbody td[data-label=""] { display: block; }
+  html.pp-native table.afas-lijn tbody td[data-label=""]:empty { display: none; }
+  html.pp-native table.afas-lijn tbody td .afas-waarde { font-size: 15px; }
+}
+
+/* 0.3.1: afgevinkte AFAS-regels verbergen in de app (ook het feestdagen-item, dat de webapp aangevinkt laat staan). */
+html.pp-native .pp-afas-weg { display: none !important; }
+
+
+/* iOS (iPhone en iPad): veilige randen. De webview loopt onder de statusbalk/notch en thuisbalk door (viewport-fit=cover, ignoresSafeArea),
+ * dus de bovenbalk, de zijkanten (iPhone liggend) en de onderkant houden zelf afstand. Op een iPad zonder notch is de bovenrand de statusbalk. */
+html.pp-ios { --pp-top: env(safe-area-inset-top, 0px); }
+html.pp-ios body { padding-left: env(safe-area-inset-left, 0px); padding-right: env(safe-area-inset-right, 0px); }
+html.pp-ios .topbar { padding-top: calc(8px + var(--pp-top)); min-height: calc(var(--nav-h) + var(--pp-top)); }
+html.pp-ios .side-nav { top: calc(var(--nav-h) + var(--pp-top)); max-height: calc(100vh - var(--nav-h) - var(--pp-top)); }
+html.pp-ios .login-wrap { padding-top: calc(24px + var(--pp-top)); padding-bottom: calc(24px + env(safe-area-inset-bottom, 0px)); }
+html.pp-ios .page { padding-bottom: calc(48px + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 767px) { html.pp-ios .page { padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px)); } }
+/* geen tikflits/selectie-gedrag van een webpagina; tekst blijft wel selecteerbaar in invoervelden */
+html.pp-ios { -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+html.pp-ios input, html.pp-ios textarea, html.pp-ios select { font-size: max(16px, 1em); } /* geen inzoomen bij focus op iOS */
+
+/* iPad (breed scherm): de bureaubladweergave van de webapp (zijmenu, brede pagina's). Iets ruimere tikdoelen voor een aanraakscherm. */
+html.pp-ipad .nav-item { min-height: 44px; }
+html.pp-ipad .page { max-width: 1280px; }
+html.pp-ipad .page.wide { max-width: 1440px; }
