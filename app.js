@@ -1,5 +1,5 @@
 
-window.PP_VERSION='1.48.76';
+window.PP_VERSION='1.48.77';
 (function(){
 'use strict';
 var APP_VERSION=window.PP_VERSION||'1.20';
@@ -597,7 +597,7 @@ q.diensten=lijst;
 if(S.boot)schrijfStore(S.boot);
 if(S.view==='rooster'&&!document.querySelector('#mb'))render();
 }
-var DEEL_GLOBAL={saldo:'PP_SALDO',afasicons:'AFAS_ICON',hulp:'PP_HELP',ntk:'PP_NTK',lijsten:'PP_LIJST',ovatic:'PP_OVX',beheerx:'PP_BEX'},DEELP={};
+var DEEL_GLOBAL={saldo:'PP_SALDO',afasicons:'AFAS_ICON',hulp:'PP_HELP',ntk:'PP_NTK',lijsten:'PP_LIJST',ovatic:'PP_OVX',beheerx:'PP_BEX',verlofkaart:'PP_VERLOFKAART'},DEELP={};
 function laadDeel(naam){
 if(window[DEEL_GLOBAL[naam]])return Promise.resolve();
 if(DEELP[naam])return DEELP[naam];
@@ -643,8 +643,8 @@ loginShell('<form id="rf"><p>Kies een nieuw wachtwoord.</p><div class="field"><l
 $('#rf').onsubmit=function(e){e.preventDefault();var f=new FormData(e.target);if(f.get('ww')!==f.get('ww2'))return toast('De wachtwoorden zijn niet gelijk.');rawCall('resetWachtwoord',{token:tok,wachtwoord:f.get('ww')},{bezig:'Wachtwoord opslaan…',knop:e.submitter||e.target.querySelector('button')}).then(function(r){window.PP_QUERY={};loginView();toast(r.bericht)}).catch(function(e){if(/verlopen of niet meer geldig/.test(e.message||''))linkOngeldigScherm(e.message);else toast(e.message)})};
 }
 var NAV_LEZER=[['leesafas','AFAS-controle','⧉'],['jaar','Jaaroverzicht','∑'],['lijsten','Technische lijsten','▤'],['hulp','Hulp','?']];
-var NAV=[['vandaag','Start','☀'],['rooster','Rooster','▦'],['uren','Uren','⏱'],['weekuitleg','Weekoverzicht','▤'],['afas','AFAS-hulp','⧉'],['aanvragen','Vrij & ruilen','⇄'],['melden','Melden','!'],['lijsten','Afvinklijsten','☑'],['jaar','Jaaroverzicht','∑'],['team','Collega\'s','☎'],['gegevens','Mijn gegevens','👤'],['beheer','Beheer','⚙',1],['installeren','App installeren','⤓'],['hulp','Hulp','?']];
-var NAV_GROEPEN=[['Werk',['vandaag','rooster','uren','weekuitleg','afas','jaar']],['Team',['aanvragen','melden','lijsten','team']],['Beheer',['beheer']],['Jij',['gegevens','toestellen','installeren','hulp']]];
+var NAV=[['vandaag','Start','☀'],['rooster','Rooster','▦'],['uren','Uren','⏱'],['weekuitleg','Weekoverzicht','▤'],['afas','AFAS-hulp','⧉'],['aanvragen','Vrij & ruilen','⇄'],['melden','Melden','!'],['lijsten','Afvinklijsten','☑'],['jaar','Jaaroverzicht','∑'],['team','Collega\'s','☎'],['gegevens','Mijn gegevens','👤'],['verlofkaart','AFAS-verlofkaart','✓'],['beheer','Beheer','⚙',1],['installeren','App installeren','⤓'],['hulp','Hulp','?']];
+var NAV_GROEPEN=[['Werk',['vandaag','rooster','uren','weekuitleg','afas','jaar']],['Team',['aanvragen','melden','lijsten','team']],['Beheer',['beheer']],['Jij',['gegevens','verlofkaart','toestellen','installeren','hulp']]];
 var NAV_GROEPEN_LEZER=[['Controle',['leesafas','jaar','lijsten']],['Hulp',['toestellen','hulp']]];NAV=NAV.concat(window.PP_NAV_EXTRA||[]);NAV_LEZER=NAV_LEZER.concat(window.PP_NAV_EXTRA||[]);
 function navLijst(b){return b.lezer?NAV_LEZER:NAV.filter(function(n){return !n[3]||b.rechten.planner||b.rechten.appbeheerder})}
 function navBalkIds(b){return b.lezer?['leesafas','jaar','hulp']:['vandaag','rooster','weekuitleg','afas']}
@@ -3100,6 +3100,8 @@ laadDeel('hulp').then(function(){if(S.view==='hulp'&&pg.isConnected)window.PP_HE
 };
 // v1.48.45: App installeren (PP_INSTALL in deel hulp)
 VIEWS.installeren=function(pg){if(window.PP_INSTALL)return window.PP_INSTALL(pg,S.boot);pg.innerHTML='<p class="tiny">Laden…</p>';laadDeel('hulp').then(function(){if(S.view==='installeren'&&pg.isConnected)window.PP_INSTALL(pg,S.boot)}).catch(function(e){pg.innerHTML='<p class="tiny">Niet geladen: '+esc(e&&e.message||e)+'</p>'})};
+// v1.48.77: AFAS Verlofkaart controleren (apart onder Jij / Meer)
+VIEWS.verlofkaart=function(pg){if(window.PP_VERLOFKAART)return window.PP_VERLOFKAART(pg,S.boot);pg.innerHTML='<p class="tiny">Laden…</p>';laadDeel('verlofkaart').then(function(){if(S.view==='verlofkaart'&&pg.isConnected)window.PP_VERLOFKAART(pg,S.boot)}).catch(function(e){pg.innerHTML='<div class="banner bad">Niet geladen: '+esc(e&&e.message||e)+'</div>'})};
 window.PP_START=start;
 window.PP_X={openHandleiding:openHandleiding,analyseNa:analyseNa,get S(){return S},esc:esc,API:API,today:today,laadSkelet:laadSkelet,isAB:isAB,uploadMag:uploadMag,shortDate:shortDate,toast:toast,fail:fail,schrijfStore:schrijfStore,koppelVsLijst:koppelVsLijst,koppelVsLaad:koppelVsLaad,koppelVsVulSelect:koppelVsVulSelect,koppelVsZoekVeld:koppelVsZoekVeld,koppelVsPast:koppelVsPast,memWis:memWis,$:$,render:function(){return render()},bewaarQ:function(){return bewaarQ()},flushQueue:function(){return flushQueue()},storeId:function(){return storeId()},get Q(){return Q},set Q(v){Q=v},get QF(){return QF},set QF(v){QF=v}};
 })();
