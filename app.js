@@ -1,5 +1,5 @@
 
-window.PP_VERSION='1.48.77';
+window.PP_VERSION='1.48.79';
 (function(){
 'use strict';
 var APP_VERSION=window.PP_VERSION||'1.20';
@@ -1795,8 +1795,12 @@ var b=S.boot,me=b.gebruiker.id;var k=kiesUrenDienst(b.rooster.diensten||[],(b.ur
 var t=k.dienst?(k.datum===today()?'Vandaag':'Gisteren ('+shortDate(k.datum)+')')+': '+esc(blokTxt(k.dienst))+'<div class="tiny">'+esc(k.dienst.voorstellingTitel||'')+(k.uren?' · al ingevuld, tik om te wijzigen':'')+'</div>':'<div class="tiny">Geen dienst '+(k.datum===today()?'vandaag':'gisteren')+'. Je kunt toch uren invullen.</div>';
 return '<div class="card uren-knop" style="margin-bottom:12px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><div><h2 style="margin:0 0 4px">Uren</h2>'+t+'</div><button class="btn" id="urnu">'+(k.uren?'Uren wijzigen':'Uren invullen')+'</button></div>'+'<div id="obeigen" class="banner warn" style="margin:8px 0 0"'+(k.andere?'':' hidden')+'>'+(k.andere?'Je uren van '+shortDate(k.andere.datum)+' ('+esc(blokTxt(k.andere))+') staan er nog niet in. <a href="#" data-ob-dienst="'+esc(k.andere.id||'')+'" data-ob-vid="'+esc(k.andere.voorstellingId||'')+'" data-ob-datum="'+esc(k.andere.datum)+'" data-ob-blokken="'+esc(k.andere.blokken||'')+'" data-ob-titel="'+esc(k.andere.voorstellingTitel||'')+'">Nu invullen →</a>':'')+'</div></div>';
 }
+function dienstDubbelUI(o){if(!o||o.verwijder||!o.voorstellingId||!S.boot||!S.boot.rooster)return'';var pid=String(o.persoonId||''),fid=String(o.freelancerId||'');if(!pid&&!fid)return'';
+var al=(S.boot.rooster.diensten||[]).filter(function(d){return d.id!==o.id&&d.voorstellingId===o.voorstellingId&&d.status!=='geannuleerd'&&(pid?String(d.persoonId||'')===pid:String(d.freelancerId||'')===fid)})[0];
+if(!al)return'';return(al.persoonNaam||al.freelancerNaam||'Deze persoon')+' staat al ingepland op deze activiteit.'}
 function saveDienstUI(o,msg){
 o=Object.assign({},o);
+var dubbelUI=dienstDubbelUI(o);if(dubbelUI){toast(dubbelUI);return Promise.resolve(null)} // v1.48.79
 var sleutel=JSON.stringify(o);
 if(AGO.bezig[sleutel])return Promise.resolve(null);
 AGO.bezig[sleutel]=1;
@@ -2698,6 +2702,7 @@ var formHtml='<h2>Ploeg · '+esc(v.titel)+'</h2><p class="tiny">'+nlDate(v.datum
 modal(formHtml,function(m){stWire(m,function(){ploegBlijftOpen(v,m,pb)});wireUpload(m,blKlaar(v,m));
 m.querySelectorAll('[data-rm]').forEach(function(x){x.onclick=function(ev){if(ev){ev.preventDefault();ev.stopPropagation()}var id=x.getAttribute('data-rm')||x.dataset.rm;saveDienstUI({id:id,verwijder:true},'Van de planning gehaald').then(function(){ploegBlijftOpen(v,m,pb)})}});
 var f=$('#pf',m);
+(function(){var al={};ds.forEach(function(d){if(d.persoonId)al['p'+d.persoonId]=1;if(d.freelancerId)al['f'+d.freelancerId]=1});[['persoonId','p'],['freelancerId','f']].forEach(function(x){var s=f&&f.querySelector('select[name="'+x[0]+'"]');if(!s)return;Array.prototype.forEach.call(s.options,function(op){if(op.value&&al[x[1]+op.value])op.textContent+=' · staat al ingepland'})})})(); // v1.48.79
 var ddDirty=false;
 var ddOud='';
 function startEind(){return {start:normTijd(f.start.value),eind:normTijd(f.eind.value)}}
