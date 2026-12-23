@@ -296,6 +296,8 @@ hr.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
 .afas-waarom summary{display:inline-flex;align-items:center;gap:6px}
 .afas-waarom-ico{font-style:normal;font-size:16px;line-height:1}
 .afas-toeslag-kort{margin:8px 0;padding:8px 10px;background:var(--sunk);border-radius:8px;font-size:13px;line-height:1.45}
+.afas-toeslag-kort .afas-waarom{margin:2px 0 -4px}
+.afas-toeslag-kort .afas-waarom p{margin:4px 0}
 .afas-toeslag-lijst{margin:6px 0 10px;padding-left:1.2em}
 .afas-toeslag-lijst li{margin:0 0 4px}
 .toeslag-split{font-weight:600;color:var(--ink);margin-top:2px}

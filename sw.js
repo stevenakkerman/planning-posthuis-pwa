@@ -1,6 +1,6 @@
-/* Planning Posthuis PWA Service Worker (pp-pwa-v1.48.81-5142dfef68) */
+/* Planning Posthuis PWA Service Worker (pp-pwa-v1.48.82-b1ff743407) */
 'use strict';
-var CACHE_NAAM = "pp-pwa-v1.48.81-5142dfef68";
+var CACHE_NAAM = "pp-pwa-v1.48.82-b1ff743407";
 var BESTANDEN = [
   "./",
   "./app.js",

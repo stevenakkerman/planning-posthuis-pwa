@@ -1,5 +1,5 @@
 
-window.PP_VERSION='1.48.81';
+window.PP_VERSION='1.48.82';
 (function(){
 'use strict';
 var APP_VERSION=window.PP_VERSION||'1.20';
@@ -1999,11 +1999,129 @@ return '<p>Week '+esc(String(w.week||'').split('-W')[1]||w.week)+' ('+esc((w.van
 return kop+ul;
 }
 function afasKlok(u){var m=Math.round(Number(u||0)*60);return Math.floor(m/60)+':'+pad(m%60)}
-function afasTvtResultaat(all,zichtbaar){
-var som=0;(all||[]).forEach(function(r){som+=Number(r.uren||0)});
+function afasRegelAantal(n){return n+' regel'+(n===1?'':'s')}
+function afasPctRegel(tot,volgorde,toonNul){
+var delen=[];
+volgorde.forEach(function(k){
+var n=Number(tot[String(k)]||tot[k]||0);
+if(toonNul||n>0.004)delen.push(k+'% <b>'+fmtU(n)+'</b>');
+});
+return delen.join(' · ');
+}
+function afasSomOrt(lijst){
+var tot={20:0,40:0,75:0,100:0};
+(lijst||[]).forEach(function(r){var c=r.controle||{};[20,40,75,100].forEach(function(k){tot[k]+=Number(c[String(k)]||0)})});
+tot.som=tot[20]+tot[40]+tot[75]+tot[100];
+return tot;
+}
+function afasSomOw(lijst){
+var uren=0,tot={'25':0,'50':0,'75':0,'100':0},delen=[];
+(lijst||[]).forEach(function(r){
+uren+=Number(r.uren||0);
+var c=r.controle||{};
+['25','50','75','100'].forEach(function(k){tot[k]+=Number(c[k]||0)});
+(r.delen||[]).forEach(function(d){delen.push(d)});
+});
+return {uren:uren,tot:tot,delen:delen};
+}
+function afasSomKm(lijst){
+var km=0;(lijst||[]).forEach(function(r){var e=Number(r.kmEnkel||0);km+=r.retour?Math.floor(e*2):Math.floor(e)});
+return km;
+}
+function afasSomUren(lijst){
+var s=0;(lijst||[]).forEach(function(r){s+=Number(r.uren||0)});
+return s;
+}
+function afasTvtResultaat(open,done,all){
+var lijst=open.length?open:all;
+var som=afasSomUren(lijst);
 var h='<div class="afas-resultaat" data-afas-resultaat="tvt"><div class="afas-resultaat-kop">Resultaat</div><div class="table-wrap"><table class="data afas-resultaat-tabel"><thead><tr><th>Aantal uren</th><th>Soort vergoeding</th><th>Percentage</th><th>Verlof</th><th>Uitbetalen</th></tr></thead><tbody><tr><td>'+afasKlok(som)+'</td><td>Verlof</td><td>100%</td><td>'+afasKlok(som)+'</td><td>0,00</td></tr></tbody></table></div>';
-h+='<p class="tiny" style="margin:4px 0 0">Zo staat het resultaat in AFAS als je alle '+all.length+' regel'+(all.length===1?'':'s')+' van dit formulier in deze periode invoert (samen '+fmtU(som)+' u). Vergelijk het met het blok Resultaat in AFAS.'+(zichtbaar<all.length?' Afgevinkte regels tellen hier mee.':'')+'</p></div>';
+if(open.length){
+h+='<p class="tiny" style="margin:4px 0 0">Zo staat het resultaat in AFAS als je '+(done.length?'de '+afasRegelAantal(open.length)+' die nog open '+(open.length===1?'staat':'staan'):'alle '+afasRegelAantal(open.length)+' van dit formulier')+' invoert (samen '+fmtU(som)+' u). Vergelijk het met het blok Resultaat in AFAS.</p></div>';
+}else{
+h+='<p class="tiny" style="margin:4px 0 0">Alle '+afasRegelAantal(all.length)+' van dit formulier zijn afgevinkt (maandtotaal '+fmtU(som)+' u).</p></div>';
+}
 return h;
+}
+function afasControleHtml(fm,typ,all,isTvtBij,isVakAf,isTvtAf){
+var open=(all||[]).filter(regelOpen);
+var done=(all||[]).filter(function(r){return !regelOpen(r)});
+if(typ==='ort'||(all[0]&&all[0].type==='ort')){
+var o=afasSomOrt(open),d=afasSomOrt(done),t=afasSomOrt(all);
+var oDelen=afasPctRegel(o,[20,40,75,100],false);
+var dDelen=afasPctRegel(d,[20,40,75,100],false);
+var tDelen=afasPctRegel(t,[20,40,75,100],true);
+var kort=open.length
+?('<b>Nog in te dienen</b> (ORT, art. 3.11): '+(oDelen?oDelen+' · ':'')+'totaal <b>'+fmtU(o.som)+'</b> u.')
+:'<b>Alles in dit formulier afgevinkt</b> (niets meer open).';
+var extra='';
+if(done.length&&open.length){
+extra+='<p><b>Al afgevinkt</b> ('+afasRegelAantal(done.length)+'): '+(dDelen?dDelen+' · ':'')+'subtotaal <b>'+fmtU(d.som)+'</b> u.</p>';
+extra+='<p><b>Maandtotaal</b> ('+afasRegelAantal(all.length)+'): '+tDelen+' · totaal <b>'+fmtU(t.som)+'</b> u.</p>';
+}else if(!open.length){
+extra+='<p><b>Maandtotaal (afgevinkt)</b> ('+afasRegelAantal(all.length)+'): '+tDelen+' · totaal <b>'+fmtU(t.som)+'</b> u.</p>';
+}
+extra+='<p>In AFAS vul je alleen begin- en eindtijd in; AFAS zet de percentages zelf.'+(a.ortVrijstelling==='uit'?' De 3-uursregel (lid 4) staat <b>uit</b>.':' De 3-uursregel (lid 4) staat aan: één keer ≤ 3 uur onregelmatig in een week geeft geen ORT.')+'</p>';
+extra+='<p>De app verdeelt de uren ter controle zoals de CAO (art. 3.11). AFAS doet dat zelf als je het tijdvak invoert.</p>'+weekVerrekeningUitleg();
+var kopLbl=done.length?(open.length?'Al afgevinkt, maandtotaal & uitleg':'Maandtotaal & uitleg'):'Uitleg en toeslagpercentages';
+return '<div class="afas-toeslag-kort">'+kort+afasWaarom(extra,kopLbl)+'</div>';
+}
+if(typ==='overwerk'||typ==='overwerk_geld'||typ==='overwerk_toelage'){
+var o2=afasSomOw(open),d2=afasSomOw(done),t2=afasSomOw(all);
+var o2Delen=afasPctRegel(o2.tot,['25','50','75','100'],false);
+var d2Delen=afasPctRegel(d2.tot,['25','50','75','100'],false);
+var t2Delen=afasPctRegel(t2.tot,['25','50','75','100'],false);
+var kort2=open.length
+?('<b>Nog in te dienen</b> (CAO art. 3.19): '+(o2Delen?o2Delen+' · ':'')+'totaal <b>'+fmtU(o2.uren)+'</b> u.')
+:'<b>Alles in dit formulier afgevinkt</b> (niets meer open).';
+var extra2='';
+if(done.length&&open.length){
+extra2+='<p><b>Al afgevinkt</b> ('+afasRegelAantal(done.length)+'): '+(d2Delen?d2Delen+' · ':'')+'subtotaal <b>'+fmtU(d2.uren)+'</b> u.</p>';
+extra2+='<p><b>Maandtotaal</b> ('+afasRegelAantal(all.length)+'): '+(t2Delen?t2Delen+' · ':'')+'totaal <b>'+fmtU(t2.uren)+'</b> u.</p>';
+}else if(!open.length){
+extra2+='<p><b>Maandtotaal (afgevinkt)</b> ('+afasRegelAantal(all.length)+'): '+(t2Delen?t2Delen+' · ':'')+'totaal <b>'+fmtU(t2.uren)+'</b> u.</p>';
+}
+extra2+='<p>In AFAS vul je alleen begin- en eindtijd per aaneengesloten blok in; AFAS zet de percentages zelf.'+(a.overwerkBerekening==='week'?' Overwerk is berekend <b>per week</b> (art. 1.1).':'')+'</p>';
+var toel=t2.delen.map(function(d){
+var tijd=esc(d.startTijd)+'–'+esc(d.eindTijd);
+if(d.einddatum&&d.startdatum&&d.einddatum!==d.startdatum)tijd+=' ('+esc(d.startdatum)+' t/m '+esc(d.einddatum)+')';
+else if(d.startdatum)tijd+=' ('+esc(d.startdatum)+')';
+return '<li>'+tijd+': <b>'+fmtU(d.uren)+' u à '+esc(String(d.pct))+'%</b>'+(d.uitleg?' — '+esc(d.uitleg):'')+'</li>';
+}).join('');
+extra2+=(toel?'<p>Per deel, zoals de app het volgens CAO art. 3.19 verdeelt:</p><ul class="afas-toeslag-lijst">'+toel+'</ul>':'')+
+'<p>Je vult in AFAS alleen begin- en eindtijd per aaneengesloten blok in. AFAS zet de percentages zelf; deze verdeling is ter controle. Geen aparte TvT-regel bij verlof + toelage; AFAS zet die er zelf bij.</p>'+
+'<p class="tiny">Staffel art. 3.19: ma–vr 06:00–20:00: 25%; 20:00–24:00 en di–vr 00:00–06:00: 50%; maandag of ná een feestdag 00:00–06:00 en zaterdag: 75%; zondag en feestdag: 100%.</p>'+weekVerrekeningUitleg();
+var kopLbl2=done.length?(open.length?'Al afgevinkt, maandtotaal & uitleg':'Maandtotaal & uitleg'):'Uitleg en toeslagpercentages';
+return '<div class="afas-toeslag-kort">'+kort2+afasWaarom(extra2,kopLbl2)+'</div>';
+}
+if(typ==='reis'){
+if(!done.length)return '<p class="tiny">Controle (nog in te dienen): <b>'+open.length+'</b> reisdag'+(open.length===1?'':'en')+'</p>';
+if(open.length)return '<div class="afas-toeslag-kort"><b>Nog in te dienen</b>: <b>'+open.length+'</b> reisdag'+(open.length===1?'':'en')+'.'+afasWaarom('<p><b>Al afgevinkt</b>: <b>'+done.length+'</b> reisdag'+(done.length===1?'':'en')+' · <b>Maandtotaal</b>: <b>'+all.length+'</b> reisdag'+(all.length===1?'':'en')+'.</p>','Al afgevinkt & maandtotaal')+'</div>';
+return '<div class="afas-toeslag-kort"><b>Alles in dit formulier afgevinkt</b> (niets meer open).'+afasWaarom('<p><b>Maandtotaal (afgevinkt)</b>: <b>'+all.length+'</b> reisdag'+(all.length===1?'':'en')+'.</p>','Maandtotaal')+'</div>';
+}
+if(typ.indexOf('rit_')===0&&typ!=='rit_parkeren'){
+var kmO=afasSomKm(open),kmD=afasSomKm(done),kmA=afasSomKm(all);
+if(!done.length)return '<p class="tiny" style="margin:8px 0 0">Controle (nog in te dienen): ~<b>'+kmO+'</b> km totaal te declareren. Het tarief rekent AFAS zelf.</p>';
+if(open.length)return '<div class="afas-toeslag-kort"><b>Nog in te dienen</b>: ~<b>'+kmO+'</b> km.'+afasWaarom('<p><b>Al afgevinkt</b>: ~<b>'+kmD+'</b> km · <b>Maandtotaal</b>: ~<b>'+kmA+'</b> km. Het tarief rekent AFAS zelf.</p>','Al afgevinkt & maandtotaal')+'</div>';
+return '<div class="afas-toeslag-kort"><b>Alles in dit formulier afgevinkt</b> (niets meer open).'+afasWaarom('<p><b>Maandtotaal (afgevinkt)</b>: ~<b>'+kmA+'</b> km. Het tarief rekent AFAS zelf.</p>','Maandtotaal')+'</div>';
+}
+if(isTvtBij){
+var suO=afasSomUren(open),suD=afasSomUren(done),suA=afasSomUren(all);
+var resHtml=afasTvtResultaat(open,done,all)+afasKlik('Versturen');
+if(!done.length)return resHtml+afasWaarom('Subtotaal ter controle: <b>+'+fmtU(suA)+'</b> u. De tijden 00:00 tot eind dekken precies die uren; een ander blok met dezelfde duur mag ook.');
+if(open.length)return resHtml+'<div class="afas-toeslag-kort"><b>Nog in te dienen</b>: <b>+'+fmtU(suO)+'</b> u.'+afasWaarom('<p><b>Al afgevinkt</b> ('+afasRegelAantal(done.length)+'): <b>+'+fmtU(suD)+'</b> u · <b>Maandtotaal</b> ('+afasRegelAantal(all.length)+'): <b>+'+fmtU(suA)+'</b> u.</p><p>De tijden 00:00 tot eind dekken precies die uren; een ander blok met dezelfde duur mag ook.</p>','Al afgevinkt, maandtotaal & uitleg')+'</div>';
+return resHtml+'<div class="afas-toeslag-kort"><b>Alles in dit formulier afgevinkt</b> (niets meer open).'+afasWaarom('<p><b>Maandtotaal (afgevinkt)</b> ('+afasRegelAantal(all.length)+'): <b>+'+fmtU(suA)+'</b> u.</p><p>De tijden 00:00 tot eind dekken precies die uren; een ander blok met dezelfde duur mag ook.</p>','Maandtotaal & uitleg')+'</div>';
+}
+if(isTvtAf){
+var afO=afasSomUren(open),afD=afasSomUren(done),afA=afasSomUren(all),actie=isVakAf?'vakantie opnemen':'afschrijven';
+if(!done.length)return afasWaarom('Subtotaal ter controle: <b>'+fmtU(afA)+'</b> u '+actie+'. Dit staat niet onder Mijn declaraties.');
+if(open.length)return '<div class="afas-toeslag-kort"><b>Nog in te dienen</b>: <b>'+fmtU(afO)+'</b> u '+actie+'.'+afasWaarom('<p><b>Al afgevinkt</b> ('+afasRegelAantal(done.length)+'): <b>'+fmtU(afD)+'</b> u · <b>Maandtotaal</b> ('+afasRegelAantal(all.length)+'): <b>'+fmtU(afA)+'</b> u.</p><p>Dit staat niet onder Mijn declaraties.</p>','Al afgevinkt & maandtotaal')+'</div>';
+return '<div class="afas-toeslag-kort"><b>Alles in dit formulier afgevinkt</b> (niets meer open).'+afasWaarom('<p><b>Maandtotaal (afgevinkt)</b> ('+afasRegelAantal(all.length)+'): <b>'+fmtU(afA)+'</b> u.</p><p>Dit staat niet onder Mijn declaraties.</p>','Maandtotaal')+'</div>';
+}
+return '';
+}
+function afasControleWrap(fm,typ,all,isTvtBij,isVakAf,isTvtAf){
+return '<div class="afas-controle-host" data-afas-controle="'+esc(fm)+'" data-afas-typ="'+esc(typ)+'" data-afas-tvtbij="'+(isTvtBij?'1':'0')+'" data-afas-vakaf="'+(isVakAf?'1':'0')+'" data-afas-tvtaf="'+(isTvtAf?'1':'0')+'">'+afasControleHtml(fm,typ,all,isTvtBij,isVakAf,isTvtAf)+'</div>';
 }
 function afasCopy(v){if(v===undefined||v===null||v==='')return '<span class="afas-leeg">—</span>';var s=String(v);return '<b class="afas-waarde">'+esc(s)+'</b><button type="button" class="afas-copy" data-copy="'+esc(s)+'" aria-label="Kopieer">Kopieer</button>'}
 function afasVeld(l,v,soort,waarom){
@@ -2040,32 +2158,7 @@ tabel=afasStappen([
 ]);
 tabel+='<div class="table-wrap"><table class="data afas-lijn"><thead><tr><th>✓</th><th>Startdatum</th><th>Tijd</th><th>Einddatum</th><th>Tijd</th><th>Soort vergoeding</th><th></th></tr></thead><tbody>'+rs.map(function(r){return '<tr style="'+(r.ingevoerd?'opacity:.55':'')+'">'+vink(r)+'<td>'+afasCopy(r.startdatum)+'</td><td>'+afasCopy(r.startTijd)+'</td><td>'+afasCopy(r.einddatum)+'</td><td>'+afasCopy(r.eindTijd)+'</td><td>'+afasCopy(soortLabel(r.type||typ,r,fm))+(toeslagUrenTekst(r.controle, typ==='ort'||(r.type==='ort')?['20','40','75','100']:['25','50','75','100'])?'<div class="tiny toeslag-split">'+toeslagUrenTekst(r.controle, typ==='ort'||(r.type==='ort')?['20','40','75','100']:['25','50','75','100'])+'</div>':'')+'</td><td>'+rijMeta(r)+'</td></tr>'}).join('')+'</tbody></table></div>';
 tabel+='<div class="afas-veld is-afas"><span class="afas-lbl">Resultaat</span><span class="afas-val"><span class="afas-hint">AFAS vult dit zelf in</span> (aantal uren, percentage, verlof, uitbetalen)</span></div>'+afasKlik('Versturen');
-if(typ==='ort'||(all[0]&&all[0].type==='ort')){
-var tot={20:0,40:0,75:0,100:0};all.forEach(function(r){var c=r.controle||{};[20,40,75,100].forEach(function(k){tot[k]+=Number(c[String(k)]||0)})});
-var som=tot[20]+tot[40]+tot[75]+tot[100];
-tabel+='<div class="afas-toeslag-kort"><b>Toeslag ter controle</b> (ORT, art. 3.11): 20% <b>'+fmtU(tot[20])+'</b> · 40% <b>'+fmtU(tot[40])+'</b> · 75% <b>'+fmtU(tot[75])+'</b> · 100% <b>'+fmtU(tot[100])+'</b> · totaal <b>'+fmtU(som)+'</b> u. In AFAS vul je alleen begin- en eindtijd in; AFAS zet de percentages zelf.'+(a.ortVrijstelling==='uit'?' De 3-uursregel (lid 4) staat <b>uit</b>.':' De 3-uursregel (lid 4) staat aan: één keer ≤ 3 uur onregelmatig in een week geeft geen ORT.')+'</div>';
-tabel+=afasWaarom('<p>De app verdeelt de uren ter controle zoals de CAO (art. 3.11). AFAS doet dat zelf als je het tijdvak invoert.</p>'+weekVerrekeningUitleg(),'Uitleg en toeslagpercentages');
-}else{
-var ou=0,owTot={'25':0,'50':0,'75':0,'100':0},owDelen=[];
-all.forEach(function(r){
-ou+=Number(r.uren||0);
-var c=r.controle||{};
-['25','50','75','100'].forEach(function(k){owTot[k]+=Number(c[k]||0)});
-(r.delen||[]).forEach(function(d){owDelen.push(d)});
-});
-var owSplit=toeslagUrenTekst(owTot);
-tabel+='<div class="afas-toeslag-kort"><b>Toeslag ter controle</b> (CAO art. 3.19): '+(owSplit?owSplit:'geen uitsplitsing')+'. Totaal <b>'+fmtU(ou)+'</b> u. In AFAS vul je alleen begin- en eindtijd per aaneengesloten blok in; AFAS zet de percentages zelf.'+(a.overwerkBerekening==='week'?' Overwerk is berekend <b>per week</b> (art. 1.1).':'')+'</div>';
-var toel=owDelen.map(function(d){
-var tijd=esc(d.startTijd)+'–'+esc(d.eindTijd);
-if(d.einddatum&&d.startdatum&&d.einddatum!==d.startdatum)tijd+=' ('+esc(d.startdatum)+' t/m '+esc(d.einddatum)+')';
-else if(d.startdatum)tijd+=' ('+esc(d.startdatum)+')';
-return '<li>'+tijd+': <b>'+fmtU(d.uren)+' u à '+esc(String(d.pct))+'%</b>'+(d.uitleg?' — '+esc(d.uitleg):'')+'</li>';
-}).join('');
-tabel+=afasWaarom((toel?'<p>Per deel, zoals de app het volgens CAO art. 3.19 verdeelt:</p><ul class="afas-toeslag-lijst">'+toel+'</ul>':'')+
-'<p>Je vult in AFAS alleen begin- en eindtijd per aaneengesloten blok in. AFAS zet de percentages zelf; deze verdeling is ter controle. Geen aparte TvT-regel bij verlof + toelage; AFAS zet die er zelf bij.</p>'+
-'<p class="tiny">Staffel art. 3.19: ma–vr 06:00–20:00: 25%; 20:00–24:00 en di–vr 00:00–06:00: 50%; maandag of ná een feestdag 00:00–06:00 en zaterdag: 75%; zondag en feestdag: 100%.</p>'+weekVerrekeningUitleg(),
-'Uitleg en toeslagpercentages');
-}
+tabel+=afasControleWrap(fm,typ,all,isTvtBij,isVakAf,isTvtAf);
 }else if(typ==='reis'){
 tabel=afasStappen([
 {nr:0,kop:'HR-portaal',html:afasHomeMock('home-declaraties')},
@@ -2077,7 +2170,7 @@ afasVeld('Vervoermiddel voor WPM-rapportage',vmHerinner,'jij',wpmWaarom)+
 afasKlik('Aanmaken')+
 afasWaarom('De pagina heet Reis- en/of thuiswerkdagen. Gebruik Reisdagen woon-werk, niet Thuiswerkdagen. Het bedrag blijft 0,00; dat mag je negeren.')+'</div>'}
 ]);
-tabel+='<div class="table-wrap"><table class="data afas-lijn"><thead><tr><th>✓</th><th>Datum</th><th>Vervoermiddel voor WPM-rapportage</th><th></th></tr></thead><tbody>'+rs.map(function(r){return '<tr style="'+(r.ingevoerd?'opacity:.55':'')+'">'+vink(r)+'<td>'+afasCopy(r.startdatum||(r.datum||'').split('-').reverse().join('-'))+'</td><td>'+(a.vervoermiddel?afasCopy(a.vervoermiddel):'<span class="afas-hint">kies jouw vervoermiddel</span>')+afasWaarom(wpmWaarom)+'</td><td>'+rijMeta(r)+'</td></tr>'}).join('')+'</tbody></table></div>'+afasKlik('Aanmaken')+'<p class="tiny">Controle: <b>'+all.length+'</b> reisdag'+(all.length===1?'':'en')+'</p>';
+tabel+='<div class="table-wrap"><table class="data afas-lijn"><thead><tr><th>✓</th><th>Datum</th><th>Vervoermiddel voor WPM-rapportage</th><th></th></tr></thead><tbody>'+rs.map(function(r){return '<tr style="'+(r.ingevoerd?'opacity:.55':'')+'">'+vink(r)+'<td>'+afasCopy(r.startdatum||(r.datum||'').split('-').reverse().join('-'))+'</td><td>'+(a.vervoermiddel?afasCopy(a.vervoermiddel):'<span class="afas-hint">kies jouw vervoermiddel</span>')+afasWaarom(wpmWaarom)+'</td><td>'+rijMeta(r)+'</td></tr>'}).join('')+'</tbody></table></div>'+afasKlik('Aanmaken')+afasControleWrap(fm,typ,all,isTvtBij,isVakAf,isTvtAf);
 }else if(typ==='rit_parkeren'){
 tabel=afasStappen([
 {nr:0,kop:'HR-portaal',html:afasHomeMock('home-declaraties')},
@@ -2118,8 +2211,7 @@ afasVeld('Aantal te declareren',afasCopy(String(kv)),'jij','Vul (of controleer) 
 afasWaarom('Tip: sla de rit thuis → Posthuis één keer op met Opslaan als favoriete reis. Daarna kies je hem bovenin bij Favoriete reis.')+
 afasKlik('Aanmaken')+'</div></div>';
 }).join('');
-var kmS=0;all.forEach(function(r){var e=Number(r.kmEnkel||0);kmS+=r.retour?Math.floor(e*2):Math.floor(e)});
-tabel+='<p class="tiny" style="margin:8px 0 0">Controle: ~<b>'+kmS+'</b> km totaal te declareren. Het tarief rekent AFAS zelf.</p>';
+tabel+=afasControleWrap(fm,typ,all,isTvtBij,isVakAf,isTvtAf);
 }else if(typ==='reistijd'){
 tabel='<div class="banner warn" style="margin:0 0 8px"><b>Reistijd (handboek dienstreizen art. 12):</b> AFAS heeft hier geen apart veld voor. Navragen bij P&amp;O hoe je dit opgeeft.</div><div class="table-wrap"><table class="data"><thead><tr><th>✓</th><th>Datum</th><th>Uren</th><th>Omschrijving</th><th></th></tr></thead><tbody>'+rs.map(function(r){return '<tr style="'+(r.ingevoerd?'opacity:.55':'')+'">'+vink(r)+'<td>'+afasCopy(r.startdatum)+'</td><td>'+afasCopy(fmtNl(r.uren))+'</td><td>'+afasCopy(r.omschrijving||'')+'</td><td>'+rijMeta(r)+'</td></tr>'}).join('')+'</tbody></table></div>';
 }else if(isTvtBij){
@@ -2130,9 +2222,7 @@ tabel=afasStappen([
 {nr:3,kop:'Formulier',html:'<p class="tiny" style="margin:0 0 8px">AFAS vraagt begin- en eindtijd, geen urenaantal. Vul een blok in waarvan de duur gelijk is aan de uren van die week. Soort vergoeding staat al op <b>Verlof</b>. Reden mag leeg. Per regel <b>Opslaan</b>; daarna <b>klik Versturen</b>.</p>'}
 ]);
 tabel+='<div class="table-wrap"><table class="data afas-lijn"><thead><tr><th>✓</th><th>Week</th><th>Startdatum</th><th>Tijd</th><th>Einddatum</th><th>Tijd</th><th>Soort vergoeding</th><th></th></tr></thead><tbody>'+rs.map(function(r){var t=tvtTijden(r);return '<tr style="'+(r.ingevoerd?'opacity:.55':'')+'">'+vink(r)+'<td>'+afasCopy(r.weekLabel||periodeTxt(r))+'</td><td>'+afasCopy(t.startdatum)+'</td><td>'+afasCopy(t.startTijd)+'</td><td>'+afasCopy(t.einddatum)+'</td><td>'+afasCopy(t.eindTijd)+'</td><td>'+afasCopy('Verlof')+'</td><td>'+rijMeta(r)+'</td></tr>'}).join('')+'</tbody></table></div>';
-tabel+=afasTvtResultaat(all,rs.length)+afasKlik('Versturen'); // v1.48.56
-var su=0;all.forEach(function(r){su+=Number(r.uren||0)});
-tabel+=afasWaarom('Subtotaal ter controle: <b>+'+fmtU(su)+'</b> u. De tijden 00:00 tot eind dekken precies die uren; een ander blok met dezelfde duur mag ook.');
+tabel+=afasControleWrap(fm,typ,all,isTvtBij,isVakAf,isTvtAf);
 }else if(isTvtAf){
 tabel=afasStappen([
 {nr:0,kop:'HR-portaal — tegel Verlofportaal',html:afasHomeMock('home-verlofportaal')},
@@ -2147,8 +2237,7 @@ afasWaarom('Het veld Vervanger mag leeg blijven.')+
 '</div>'}
 ]);
 tabel+='<div class="table-wrap"><table class="data afas-lijn"><thead><tr><th>✓</th><th>Week</th><th>Begindatum</th><th>Tijd</th><th>Einddatum</th><th>Tijd</th><th></th></tr></thead><tbody>'+rs.map(function(r){var t=tvtTijden(r);return '<tr style="'+(r.ingevoerd?'opacity:.55':'')+'">'+vink(r)+'<td>'+afasCopy(r.weekLabel||periodeTxt(r))+'</td><td>'+afasCopy(t.startdatum)+'</td><td>'+afasCopy(t.startTijd)+'</td><td>'+afasCopy(t.einddatum)+'</td><td>'+afasCopy(t.eindTijd)+'</td><td>'+rijMeta(r)+'</td></tr>'}).join('')+'</tbody></table></div>'+afasKlik('Aanmaken');
-var su2=0;all.forEach(function(r){su2+=Number(r.uren||0)});
-tabel+=afasWaarom('Subtotaal ter controle: <b>'+fmtU(su2)+'</b> u '+(isVakAf?'vakantie opnemen':'afschrijven')+'. Dit staat niet onder Mijn declaraties.');
+tabel+=afasControleWrap(fm,typ,all,isTvtBij,isVakAf,isTvtAf);
 }else{
 tabel='<p class="muted">Onbekend formulier.</p>';
 }
@@ -2220,14 +2309,33 @@ $('#ac').querySelectorAll('[data-akk-weg]').forEach(function(btn){btn.onclick=fu
 var tekst=vr.soort==='inhouden'?'⚠ Verrekening: niet volledig invullen. Overwerk invullen: '+(vr.invullen&&vr.invullen.length?vr.invullen.map(function(x){return esc(x.startTijd)+'–'+esc(x.eindTijd)+' ('+fmtNl(x.uren)+' u)'}).join(' + '):'niets')+'; plus-TvT '+fmtNl(vr.plusTvtUren)+' u. Zie “Correctie: openstaand te verrekenen”.'
 :(vr.nogInTeVullen>0.004?'⚠ Verrekening: de overwerkregel in AFAS geeft al '+fmtNl(vr.alBijgeschreven)+' u TvT; vul alleen '+fmtNl(vr.nogInTeVullen)+' u in.':'⚠ Niet invullen: deze plus-TvT ('+fmtNl(vr.alBijgeschreven)+' u) staat al in AFAS via de eerder ingediende overwerkregel.');
 $('#ac').querySelectorAll('[data-k]').forEach(function(c){if(c.dataset.k!==r.sleutel)return;var host=c.closest('td')||c.closest('.afas-regel')||c.parentNode;var d=document.createElement('div');d.className='tiny verr-note';d.innerHTML=tekst;host.appendChild(d)})});
-$('#ac').querySelectorAll('[data-k]').forEach(function(c){c.onchange=function(){var vink=c.checked,h=afasHouder(c),hv=h&&h.style.display;if(h&&vink)h.style.display='none';AFASP.n++;API('markAfas',{sleutel:c.dataset.k,waardeHash:c.dataset.h,ingevoerd:vink,periode:S.afasMaand,persoonId:S.afasPersoon}).then(function(r){AFASP.n--;afasKlaar(r,S.afasPersoon)}).catch(function(e){AFASP.n--;c.checked=!vink;if(h)h.style.display=hv;toast('Niet opgeslagen: '+String((e&&e.message)||e)+' Het vinkje is teruggezet.')})}});
+function afasHerbouwControle(fm){
+$('#ac').querySelectorAll('.afas-controle-host').forEach(function(host){
+if(host.dataset.afasControle!==fm)return;
+var det=host.querySelector('details'),wasOpen=!!(det&&det.open);
+host.innerHTML=afasControleHtml(fm,host.dataset.afasTyp||'',a.perFormulier[fm]||[],host.dataset.afasTvtbij==='1',host.dataset.afasVakaf==='1',host.dataset.afasTvtaf==='1');
+if(wasOpen){var d2=host.querySelector('details');if(d2)d2.open=true}
+});
+}
+function afasZoekRegel(sleutel){
+var fms=Object.keys(a.perFormulier||{});
+for(var i=0;i<fms.length;i++){
+var lijst=a.perFormulier[fms[i]]||[];
+for(var j=0;j<lijst.length;j++){if(lijst[j].sleutel===sleutel)return {fm:fms[i],r:lijst[j]}}
+}
+return null;
+}
+$('#ac').querySelectorAll('[data-k]').forEach(function(c){c.onchange=function(){var vink=c.checked,h=afasHouder(c),hv=h&&h.style.display;if(h&&vink)h.style.display='none';var gev=afasZoekRegel(c.dataset.k),oudIn=gev&&gev.r.ingevoerd,oudGew=gev&&gev.r.gewijzigd;if(gev){gev.r.ingevoerd=vink;if(vink)gev.r.gewijzigd=false;afasHerbouwControle(gev.fm)}AFASP.n++;API('markAfas',{sleutel:c.dataset.k,waardeHash:c.dataset.h,ingevoerd:vink,periode:S.afasMaand,persoonId:S.afasPersoon}).then(function(r){AFASP.n--;afasKlaar(r,S.afasPersoon)}).catch(function(e){AFASP.n--;c.checked=!vink;if(h)h.style.display=hv;if(gev){gev.r.ingevoerd=oudIn;gev.r.gewijzigd=oudGew;afasHerbouwControle(gev.fm)}toast('Niet opgeslagen: '+String((e&&e.message)||e)+' Het vinkje is teruggezet.')})}});
 $('#ac').querySelectorAll('[data-af]').forEach(function(btn){btn.onclick=function(){
 var fm=btn.dataset.af;var open=(a.perFormulier[fm]||[]).filter(regelOpen);
 if(!open.length)return;
 if(!confirm('Alle '+open.length+' open regels in “'+fm+'” als ingevoerd markeren?'))return;
 var hashes={};var keys=open.map(function(r){hashes[r.sleutel]=r.waardeHash||'';return r.sleutel});
+var oudSt=open.map(function(r){return [r,r.ingevoerd,r.gewijzigd]});
+open.forEach(function(r){r.ingevoerd=true;r.gewijzigd=false});
+afasHerbouwControle(fm);
 var hs=[];$('#ac').querySelectorAll('[data-k]').forEach(function(c){if(keys.indexOf(c.dataset.k)<0)return;var h=afasHouder(c);if(h){hs.push([h,h.style.display,c]);h.style.display='none';c.checked=true}});
-AFASP.n++;API('markAfasBulk',{items:keys,hashes:hashes,ingevoerd:true,periode:S.afasMaand,persoonId:S.afasPersoon}).then(function(r){AFASP.n--;toast('Formulier afgevinkt');afasKlaar(r,S.afasPersoon)}).catch(function(e){AFASP.n--;hs.forEach(function(x){x[0].style.display=x[1];x[2].checked=x[2].defaultChecked});toast('Niet opgeslagen: '+String((e&&e.message)||e).replace(/^[A-Z_]+:\s*/,'')+' De regels zijn teruggezet.')});
+AFASP.n++;API('markAfasBulk',{items:keys,hashes:hashes,ingevoerd:true,periode:S.afasMaand,persoonId:S.afasPersoon}).then(function(r){AFASP.n--;toast('Formulier afgevinkt');afasKlaar(r,S.afasPersoon)}).catch(function(e){AFASP.n--;oudSt.forEach(function(x){x[0].ingevoerd=x[1];x[0].gewijzigd=x[2]});afasHerbouwControle(fm);hs.forEach(function(x){x[0].style.display=x[1];x[2].checked=x[2].defaultChecked});toast('Niet opgeslagen: '+String((e&&e.message)||e).replace(/^[A-Z_]+:\s*/,'')+' De regels zijn teruggezet.')});
 }});
 wuKoppelRegels($('#ac'),(a.regels||[]).concat(a.feestdagenRegels||[]),S.afasPersoon,'',true);
 if(S.boot&&a.achterstand&&S.afasPersoon===S.boot.gebruiker.id)S.boot.afasOpen=a.achterstand.totaal;
