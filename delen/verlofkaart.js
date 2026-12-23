@@ -5,21 +5,37 @@ var MAX_BYTES = 5 * 1024 * 1024;
 function fmtU(n){if(n==null||!isFinite(Number(n)))return '—';return Number(n).toFixed(2).replace('.',',')+' u'}
 function fmtV(n){if(n==null||!isFinite(Number(n)))return '—';var x=Math.round(Number(n)*100)/100;return (x>0.004?'+':(x<-0.004?'−':''))+Math.abs(x).toFixed(2).replace('.',',')+' u'}
 function fmtD(s){var m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})$/);return m?m[3]+'-'+m[2]+'-'+m[1]:String(s||'')}
+function fmtDt(iso){
+  var s = String(iso||'').trim();
+  if (!s) return '';
+  var m = s.match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})/);
+  if (m) return m[3]+'-'+m[2]+'-'+m[1]+' '+m[4]+':'+m[5];
+  return s;
+}
+function statusKleur(st){
+  return st === 'klopt' ? 'var(--ok)' : (st === 'verklaard' ? '#2563eb' : 'var(--warn)');
+}
 
-function resultaatHtml(res, esc){
+function resultaatHtml(res, esc, opts){
+  opts = opts || {};
   var v = res.vergelijking || {};
   var af = res.afas || {};
-  var kleur = v.status === 'klopt' ? 'var(--ok)' : (v.status === 'verklaard' ? '#2563eb' : 'var(--warn)');
-  var badge = '<span class="pill" style="background:'+kleur+';color:#fff;border:0;font-weight:700">'+esc(v.statusLabel||'Gecontroleerd')+'</span>';
+  var st = v.status || res.uitkomstStatus || 'klopt';
+  var kleur = statusKleur(st);
+  var badge = '<span class="pill" style="background:'+kleur+';color:#fff;border:0;font-weight:700">'+esc(v.statusLabel||res.statusLabel||'Gecontroleerd')+'</span>';
 
   var meta = [];
   if (res.voornaam) meta.push('Medewerker: <b>'+esc(res.voornaam)+'</b>');
   if (res.boekjaar) meta.push('Boekjaar: <b>'+esc(res.boekjaar)+'</b>');
-  if (af.verstrektOp) meta.push('Verlofkaart verstrekt: '+esc(af.verstrektOp));
+  if (af.verstrektOp || res.verstrektOp) meta.push('Verlofkaart verstrekt: '+esc(af.verstrektOp || res.verstrektOp));
+  if (res.ontvangenOp) meta.push('Gecontroleerd: '+esc(fmtDt(res.ontvangenOp)));
+  if (res.bestandsnaam) meta.push('Bestand: '+esc(res.bestandsnaam));
   if (af.urenPerWeek != null) meta.push('Contract op kaart: '+esc(String(af.urenPerWeek).replace('.',','))+' u/week');
 
-  var h = '<div class="card" style="margin-top:14px">';
-  h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">Uitkomst controle</h2>'+badge+'</div>';
+  var h = opts.geenCard ? '<div style="padding-top:10px">' : '<div class="card" style="margin-top:14px">';
+  if (!opts.geenCard) {
+    h += '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px"><h2 style="margin:0">Uitkomst controle</h2>'+badge+'</div>';
+  }
   if (meta.length) h += '<p class="tiny" style="margin:0 0 12px">'+meta.join(' · ')+'</p>';
   if (res.samenvatting) h += '<div class="banner info" style="margin:0 0 12px">'+esc(res.samenvatting)+'</div>';
 
@@ -41,12 +57,33 @@ function resultaatHtml(res, esc){
     '<td style="text-align:right;font-weight:700">'+esc(fmtV(vak.verschil))+'</td></tr>';
   h += '</tbody></table></div>';
 
-  if (v.bevindingen && v.bevindingen.length) {
-    h += '<h3 style="margin:14px 0 6px;font-size:14px">Bevindingen</h3><div style="display:flex;flex-direction:column;gap:6px">';
-    v.bevindingen.forEach(function(b){
+  // Driedeling: Wat klopt (groen), Mogelijke verschillen (oranje/blauw), Advies
+  var kloptLijst = Array.isArray(v.klopt) ? v.klopt : [];
+  var verschLijst = Array.isArray(v.verschillen) ? v.verschillen : [];
+  if (!kloptLijst.length && !verschLijst.length && Array.isArray(v.bevindingen) && v.bevindingen.length) {
+    kloptLijst = v.bevindingen.filter(function(b){ return b && b.soort === 'ok'; });
+    verschLijst = v.bevindingen.filter(function(b){ return !b || b.soort !== 'ok'; });
+  }
+
+  if (kloptLijst.length) {
+    h += '<h3 style="margin:14px 0 6px;font-size:14px;color:var(--ok)">Wat klopt</h3><div style="display:flex;flex-direction:column;gap:6px">';
+    kloptLijst.forEach(function(b){
       var txt = typeof b === 'string' ? b : (b && b.tekst || '');
-      var bCls = (b && b.soort === 'warn') ? 'warn' : 'info';
-      if (txt) h += '<div class="banner '+bCls+'" style="margin:0">'+esc(txt)+'</div>';
+      if (txt) h += '<div class="banner" style="margin:0;background:var(--ok-soft);border-left:4px solid var(--ok);color:var(--ink)">'+esc(txt)+'</div>';
+    });
+    h += '</div>';
+  }
+
+  if (verschLijst.length) {
+    h += '<h3 style="margin:14px 0 6px;font-size:14px;color:var(--warn)">Mogelijke verschillen</h3><div style="display:flex;flex-direction:column;gap:6px">';
+    verschLijst.forEach(function(b){
+      var txt = typeof b === 'string' ? b : (b && b.tekst || '');
+      if (!txt) return;
+      var isWarn = b && b.soort === 'warn';
+      var stB = isWarn
+        ? 'margin:0;border-left:4px solid var(--warn)'
+        : 'margin:0;border-left:4px solid #2563eb';
+      h += '<div class="banner '+(isWarn?'warn':'info')+'" style="'+stB+'">'+esc(txt)+'</div>';
     });
     h += '</div>';
   }
@@ -84,6 +121,37 @@ function resultaatHtml(res, esc){
     }
     h += '</details>';
   }
+  h += '</div>';
+  return h;
+}
+
+function geschiedenisHtml(items, esc){
+  if (!items || !items.length) {
+    return '<p class="tiny" style="margin:6px 0 0">Nog geen gecontroleerde verlofkaartrapporten opgeslagen voor deze selectie.</p>';
+  }
+  var h = '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">';
+  items.forEach(function(it){
+    var v = it.vergelijking || {};
+    var st = v.status || it.uitkomstStatus || 'klopt';
+    var kleur = statusKleur(st);
+    var tvt = v.tvt || {};
+    var vak = v.vakantie || {};
+    var tijdLbl = it.verstrektOp || fmtDt(it.ontvangenOp) || fmtDt(it.aangevraagdOp) || 'Onbekende datum';
+    var diffDeel = [];
+    if (tvt.verschil != null) diffDeel.push('TvT ' + fmtV(tvt.verschil));
+    if (vak.verschil != null) diffDeel.push('Vak ' + fmtV(vak.verschil));
+
+    h += '<details style="border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--sunk)">';
+    h += '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">';
+    h += '<div style="min-width:0;flex:1 1 200px">';
+    h += '<div style="font-size:13.5px;font-weight:700;word-break:break-word">'+esc(tijdLbl)+' <span class="tiny" style="font-weight:400">· '+esc(it.boekjaar || '')+'</span></div>';
+    h += '<div class="tiny" style="margin-top:2px;word-break:break-word">'+esc(it.bestandsnaam || 'verlofkaart.pdf')+(diffDeel.length ? ' · '+esc(diffDeel.join(' · ')) : '')+'</div>';
+    h += '</div>';
+    h += '<span class="pill" style="background:'+kleur+';color:#fff;border:0;font-weight:700;white-space:nowrap">'+esc(v.statusLabel||it.statusLabel||'Gecontroleerd')+'</span>';
+    h += '</summary>';
+    h += '<div style="border-top:1px solid var(--line);margin-top:10px">'+resultaatHtml(it, esc, { geenCard: true })+'</div>';
+    h += '</details>';
+  });
   h += '</div>';
   return h;
 }
@@ -133,16 +201,52 @@ window.PP_VERLOFKAART = function(pg, boot){
       '<div class="actions" style="margin-top:0"><button type="button" class="btn" id="vk-go">Verlofkaart controleren</button></div>' +
       '<div id="vk-msg" style="margin-top:10px"></div>' +
     '</div>' +
-    '<div id="vk-res"></div>';
+    '<div id="vk-res"></div>' +
+    '<div class="card" style="margin-top:14px" id="vk-hist-card">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:4px">' +
+        '<h2 style="margin:0" id="vk-hist-titel">Ingediende rapporten</h2>' +
+        '<label class="tiny" style="display:flex;align-items:center;gap:6px;cursor:pointer;margin:0"><input type="checkbox" id="vk-alle-jaren"> Alle boekjaren</label>' +
+      '</div>' +
+      '<p class="tiny" style="margin:0 0 6px">Alleen compacte verslagen worden bewaard (zonder pdf en zonder personeelsnummers). Tik op een rapport om het volledige verslag te openen.</p>' +
+      '<div id="vk-hist"><p class="tiny" style="margin:6px 0 0">Laden…</p></div>' +
+    '</div>';
 
   var btn = pg.querySelector('#vk-go');
   var inp = pg.querySelector('#vk-file');
   var msg = pg.querySelector('#vk-msg');
   var resBox = pg.querySelector('#vk-res');
+  var histBox = pg.querySelector('#vk-hist');
+  var histTitel = pg.querySelector('#vk-hist-titel');
+  var selPers = pg.querySelector('#vk-persoon');
+  var selJaar = pg.querySelector('#vk-jaar');
+  var chkAlle = pg.querySelector('#vk-alle-jaren');
   var pollTimer = null;
   var actiefVerzoek = '';
+  var histSeq = 0;
 
   function stopPoll(){ if (pollTimer) { clearTimeout(pollTimer); pollTimer = null; } }
+
+  function laadGeschiedenis(){
+    if (!pg.isConnected || !histBox) return;
+    var persoonId = selPers ? selPers.value : (me && me.id || '');
+    var alleJaren = !!(chkAlle && chkAlle.checked);
+    var boekjaar = (!alleJaren && selJaar) ? Number(selJaar.value) : 0;
+    if (histTitel) histTitel.textContent = 'Ingediende rapporten' + (boekjaar ? ' (' + boekjaar + ')' : '');
+    var seq = ++histSeq;
+    histBox.innerHTML = '<p class="tiny" style="margin:6px 0 0">Rapporten laden…</p>';
+    API('verlofkaartRapporten', { persoonId: persoonId, boekjaar: boekjaar }).then(function(r){
+      if (!pg.isConnected || seq !== histSeq) return;
+      histBox.innerHTML = geschiedenisHtml(r && r.items || [], esc);
+    }, function(err){
+      if (!pg.isConnected || seq !== histSeq) return;
+      histBox.innerHTML = '<div class="banner bad" style="margin:6px 0 0">'+esc((err && err.message) || 'Rapportengeschiedenis laden mislukt.')+'</div>';
+    });
+  }
+
+  if (selPers) selPers.onchange = laadGeschiedenis;
+  if (selJaar) selJaar.onchange = laadGeschiedenis;
+  if (chkAlle) chkAlle.onchange = laadGeschiedenis;
+  laadGeschiedenis();
 
   function checkStatus(verzoekId, poging){
     if (!pg.isConnected || actiefVerzoek !== verzoekId) return;
@@ -154,6 +258,7 @@ window.PP_VERLOFKAART = function(pg, boot){
         btn.textContent = 'Verlofkaart controleren';
         msg.innerHTML = '';
         resBox.innerHTML = resultaatHtml(r, esc);
+        laadGeschiedenis();
         return;
       }
       if (r.status === 'fout') {
@@ -197,10 +302,8 @@ window.PP_VERLOFKAART = function(pg, boot){
       msg.innerHTML = '<div class="banner bad">Dit bestand is groter dan 5 MB.</div>';
       return;
     }
-    var sel = pg.querySelector('#vk-persoon');
-    var jr = pg.querySelector('#vk-jaar');
-    var persoonId = sel ? sel.value : (me && me.id || '');
-    var boekjaar = jr ? Number(jr.value) : nuJaar;
+    var persoonId = selPers ? selPers.value : (me && me.id || '');
+    var boekjaar = selJaar ? Number(selJaar.value) : nuJaar;
     btn.disabled = true;
     btn.textContent = 'Versturen naar AI-assistent…';
     resBox.innerHTML = '';
