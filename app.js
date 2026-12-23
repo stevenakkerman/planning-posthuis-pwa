@@ -1,5 +1,5 @@
 
-window.PP_VERSION='1.48.80';
+window.PP_VERSION='1.48.81';
 (function(){
 'use strict';
 var APP_VERSION=window.PP_VERSION||'1.20';
@@ -1079,7 +1079,6 @@ var VIEWS=window.PP_VIEWS={};if(window.PP_TOESTELLEN_UI)VIEWS.toestellen=window.
 VIEWS.vandaag=function(pg){
 var b=S.boot;var mijn=b.rooster.diensten.filter(function(d){return d.persoonId===b.gebruiker.id&&d.datum>=today()}).sort(function(a,c){return a.datum<c.datum?-1:1}).slice(0,4);
 pg.innerHTML='<h1>Goedendag, '+esc(b.gebruiker.voornaam)+'</h1><p class="lede">'+nlDate(today())+'</p>'+'<div class="start-uren">'+urenKnopKaart()+'</div>'+pianoBlok(b)+weekKaartHtml()+
-(b.demoHint&&b.rechten&&b.rechten.planner?'<div class="banner warn">Testversie met voorbeelddata. Ovatic draait op voorbeelddata tot de receptie de sleutels heeft.</div>':'')+
 (b.rechten.planner&&(b.actiepuntenOpen||b.onderhoudBinnenkort)?'<div class="banner warn">'+(b.actiepuntenOpen?'<b>'+b.actiepuntenOpen+'</b> open actiepunt(en) · ':'')+(b.onderhoudBinnenkort?'<b>'+b.onderhoudBinnenkort+'</b> keuring/onderhoud binnenkort':'')+' <a href="#" id="gob">Naar beheer →</a></div>':'')+  (b.riderSignalenOpen?'<div class="banner warn" id="rider-signaal-banner"><b>'+b.riderSignalenOpen+'</b> rider-signaal'+(b.riderSignalenOpen===1?'':'en')+': een technische lijst vraagt iets wat we niet (zeker) hebben. <a href="#" id="gorider">Naar de Techniek-check →</a></div>':'')+(b.afasOpen?'<div class="banner warn"><b>'+b.afasOpen+'</b> regel'+(b.afasOpen===1?'':'s')+' nog in AFAS zetten. <a href="#" id="goafas">Naar AFAS-hulp →</a></div>':'')+
 (b.mijnGegevensLeeg?'<div class="banner info">👤 Vul je <b>woonadres</b> (of km enkele reis) en telefoonnummer in bij <a href="#" id="mgh">Mijn gegevens →</a> Nodig voor reiskosten bij overwerk. Je vindt het ook altijd rechtsboven onder 👤.</div>':'')+
 '<div class="start-blokken">'+overdrachtHtml(b.overdrachtVandaag)+'<div class="layout-split"><section class="start-vandaag"><h2>Vandaag in het theater</h2>'+(b.vandaag.length?b.vandaag.map(function(i){return showCard(i)}).join(''):'<div class="card muted">Geen voorstellingen vandaag.</div>')+'</section><aside class="grid start-aside"><div class="card start-volgende"><h2>Mijn volgende diensten</h2>'+(mijn.length?mijn.map(function(d){return'<div style="padding:6px 0;border-bottom:1px solid var(--line)"><b>'+shortDate(d.datum)+'</b> · '+esc(tijdTxt(d.start,d.eind))+'<div class="tiny">'+esc(d.voorstellingTitel)+' '+verhuurPill(verhuurVanDienst(d))+'· '+esc(d.rol)+'</div></div>'}).join(''):'<p class="muted">Geen diensten gepland.</p>')+'<div class="actions"><button class="btn small" id="ziek">Ziek melden</button><button class="btn ghost small" id="ical">Agenda koppelen</button></div></div>'+
