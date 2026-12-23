@@ -1,5 +1,5 @@
 
-window.PP_VERSION='1.48.82';
+window.PP_VERSION='1.48.83';
 (function(){
 'use strict';
 var APP_VERSION=window.PP_VERSION||'1.20';
@@ -773,7 +773,7 @@ function ploegDagLabel(id,d,s,kort){s=s||S.ploegStatus;if(!s||!d)return'';var u=
 return u.join(', ')}
 function flMap(r){return(r&&r.flVanaf)||(S.ploegStatus&&S.ploegStatus.flVanaf)||(S.boot&&S.boot.rooster&&S.boot.rooster.flVanaf)||{}}
 function isFlDag(id,d,r){var v=flMap(r)[id];return !!v&&!!d&&d>=v}
-function flUniek(r){var m=flMap(r),ps=(S.boot&&S.boot.personen)||[];return((S.boot&&S.boot.freelancers)||[]).filter(function(f){var fn=String(f.voornaam||'').trim().toLowerCase(),fe=String(f.email||'').trim().toLowerCase();return !ps.some(function(p){return(fe&&String(p.email||'').trim().toLowerCase()===fe)||(m[p.id]&&String(p.voornaam||'').trim().toLowerCase()===fn)})})}
+function flUniek(r){var m=flMap(r),ps=((S.boot&&S.boot.personen)||[]).filter(function(p){return p.status!=='geblokkeerd'});return((S.boot&&S.boot.freelancers)||[]).filter(function(f){var fn=String(f.voornaam||'').trim().toLowerCase(),fe=String(f.email||'').trim().toLowerCase();return !ps.some(function(p){return(fe&&String(p.email||'').trim().toLowerCase()===fe)||(m[p.id]&&String(p.voornaam||'').trim().toLowerCase()===fn)})})}
 function optsPersonen(sel,datum){var opt=function(p){var l=datum?ploegDagLabel(p.id,datum):'';return'<option value="'+esc(p.id)+'"'+(p.id===sel?' selected':'')+'>'+esc(p.voornaam)+(l?' — '+esc(l):'')+'</option>'};var all=(S.boot.personen||[]).filter(function(p){return p.status!=='geblokkeerd'});if(!datum)return all.map(opt).join('');var fl=all.filter(function(p){return isFlDag(p.id,datum)}),vast=all.filter(function(p){return !isFlDag(p.id,datum)});return fl.length?vast.map(opt).join('')+'<optgroup label="Freelancers met eigen login">'+fl.map(opt).join('')+'</optgroup>':vast.map(opt).join('')}
 function locatieActief(l){return String((l&&l.actief)||'ja').toLowerCase()!=='nee'}
 function uniekLoc(l){var g={};return(l||[]).filter(function(x){var id=x&&x.id;if(!id)return true;if(g[id])return false;g[id]=1;return true})} // v1.48.51: ontdubbeld op id
@@ -1120,7 +1120,7 @@ var stv={};r.voorstellingen.forEach(function(v){stv[v.id]=vSt(v)});var sc=functi
 var closed=function(d){return(b.sluitingen||[]).filter(function(s){return d>=s.van&&d<=s.tot})[0]};
 var wk0=ymd(ws);var rows=[{id:'_show',naam:'Voorstelling'}].concat(b.personen.filter(function(p){return p.status!=='geblokkeerd'&&!isFlDag(p.id,wk0,r)}).map(function(p){return{id:p.id,naam:p.voornaam}})).concat([{id:'_fl',naam:'Freelancers'},{id:'_open',naam:'Open diensten'}]);
 var h='<div class="weekgrid"><div class="hd"></div>'+days.map(function(d){return'<div class="hd"><b>'+DAG[pd(d).getDay()]+' '+pd(d).getDate()+'</b>'+(feest[d]?'<br><span class="pill red">'+esc(feest[d])+'</span>':'')+'</div>'}).join('');
-var flKand=flUniek(r).map(function(f){return{id:f.id,naam:f.voornaam}}).concat(b.personen.filter(function(p){return flMap(r)[p.id]}).map(function(p){return{id:p.id,naam:p.voornaam,vanaf:flMap(r)[p.id]}}));
+var flKand=flUniek(r).map(function(f){return{id:f.id,naam:f.voornaam}}).concat(b.personen.filter(function(p){return p.status!=='geblokkeerd'&&flMap(r)[p.id]}).map(function(p){return{id:p.id,naam:p.voornaam,vanaf:flMap(r)[p.id]}}));
 rows.forEach(function(row){
 h+='<div class="hd" style="text-align:left;'+(row.id===b.gebruiker.id?'color:var(--red);font-weight:700':'')+'">'+esc(row.naam)+(row.id[0]!=='_'?urenBalk(r.uren,row.id,ws):'')+'</div>';
 days.forEach(function(d){
