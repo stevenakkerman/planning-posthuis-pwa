@@ -211,19 +211,22 @@ window.PP_INSTALL=function(pg,boot){
   function teken(d){
     var dl=d.downloads||{},plat=window.PP_PLATFORM||{},intern=/\/internaltest\//.test(d.playUrl||''),eig=String(d.eigenEmail||'');
     var gm=/@(gmail|googlemail)\.com$/i.test(eig)?eig:'';
-    var h='<article class="help card inst"><h1>App installeren</h1><p class="lede">De Planning Posthuis is er als app voor iPhone en iPad, Android, Windows, Linux en als snelle web-app voor Edge of Chrome. Je logt overal in met hetzelfde e-mailadres en wachtwoord als hier. Nieuwe versies komen daarna vanzelf binnen.</p>';
+    var h='<article class="help card inst"><h1>App installeren</h1><p class="lede">De Planning Posthuis is er als app voor iPhone en iPad, Android, Mac (macOS), Windows, Linux en als snelle web-app voor Edge of Chrome. Je logt overal in met hetzelfde e-mailadres en wachtwoord als hier. Nieuwe versies komen daarna vanzelf binnen.</p>';
     if(plat.native)h+='<div class="banner info">Je gebruikt de Android-app al. Je hoeft niets meer te installeren.</div>';
     else if(plat.naam==='desktop')h+='<div class="banner info">Je gebruikt de desktop-app al. Je hoeft niets meer te installeren.</div>';
     else if(plat.pwa)h+='<div class="banner info">Je gebruikt de web-app al. Je hoeft niets meer te installeren.</div>';
-    // v1.48.78: iPhone & iPad (TestFlight)
+    // v1.48.78 / v1.48.80: iPhone & iPad (tijdelijk via TestFlight) + Mac (macOS)
     var TF='https://testflight.apple.com/join/JV3gp6rx',ua=navigator.userAgent||'';
     var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
-    var iosH='<h2 id="inst-ios">iPhone &amp; iPad (TestFlight)</h2><ol class="inst-stappen">'+
+    var isMac=/Macintosh/.test(ua)&&!(navigator.maxTouchPoints>1);
+    var iosH='<h2 id="inst-ios">iPhone &amp; iPad (tijdelijk via TestFlight)</h2><p>De iPhone- en iPad-app is al te gebruiken via TestFlight, totdat de App Store-versie beschikbaar is.</p><ol class="inst-stappen">'+
       '<li>Installeer de gratis <strong>TestFlight</strong>-app van Apple uit de App Store.</li>'+
       '<li>Tik op de knop om <strong>Planning Posthuis</strong> te installeren: '+a(TF,'Installeren via TestFlight','btn small')+'<br><span class="tiny">Tik in TestFlight op “Accepteer” en daarna op “Installeer”. Log in met je e-mailadres en wachtwoord van de Planning Posthuis.</span></li></ol>'+
       '<details><summary>Liever geen TestFlight? Zet de web-app op je beginscherm</summary><p>Open de Planning Posthuis in Safari, tik op de deelknop en kies <em>Zet op beginscherm</em>.</p></details>';
-    var iosTonen=isIOS;
+    var macH='<h2 id="inst-mac">Mac (macOS)</h2><p>Voor MacBook en iMac (Apple Silicon en Intel, macOS 11 of nieuwer). Download het .dmg-bestand, open het en sleep <strong>Planning Posthuis</strong> naar de map <em>Programma’s</em>. Updates komen daarna vanzelf binnen.</p>'+dlKnop(dl.macos,'macOS-app (.dmg) downloaden');
+    var iosTonen=isIOS,macTonen=isMac;
     if(iosTonen)h+=iosH;
+    if(macTonen)h+=macH;
     // Android
     h+='<h2>Android (Google Play)</h2>';
     if(d.playUrl){
@@ -251,6 +254,8 @@ window.PP_INSTALL=function(pg,boot){
         '<li>Klik rechts in de adresbalk op het <strong>installatie-icoontje</strong> (schermpje met pijltje of +) en kies <strong>Installeren</strong>.<br><span class="tiny">Zie je het icoontje niet? Open het browsermenu (···) → <em>Apps</em> → <em>Deze site als een app installeren</em>.</span></li>'+
         '<li>De app opent als los venster en komt op je bureaublad en in het Startmenu. Log eenmalig in met je e-mailadres en wachtwoord (of scan de QR-code vanaf je telefoon).</li></ol>';
     } else h+='<p class="muted">De link naar de web-app is nog niet ingesteld.</p>';
+    // Mac (macOS)
+    if(!macTonen)h+=macH;
     // Windows (.exe)
     h+='<h2>Windows (installatiebestand .exe)</h2><p>Liever het losse Windows-installatiebestand? Download het en open het. Installeren kan zonder beheerdersrechten. Zegt Windows “Windows heeft uw pc beschermd”, kies dan “Meer informatie” en “Toch uitvoeren”.</p>'+dlKnop(dl.windows,'Windows-app downloaden');
     // Linux
@@ -293,6 +298,7 @@ window.PP_INSTALL=function(pg,boot){
    Een samenvatting van meerdere oude versies mag: {v:'1.26 – 1.33', datum:'2026-12-05' (laatste datum), titel:'…', punten:[…], samenvatting:true}.
    Houd het neutraal: geen namen of persoonlijke situaties, geen details over beveiliging, geen AFAS-saldi of bedragen, geen interne discussies. Kort: liefst 2 tot 5 punten. */
 window.PP_CHANGELOG=[
+ {v:'1.48.80',datum:'2026-12-23',titel:'macOS-app (MacBook / iMac) en iPhone via TestFlight bij App installeren',punten:['Op de pagina App installeren staat nu ook de desktop-app voor Mac (macOS, universeel voor Apple Silicon en Intel) als .dmg-download, inclusief automatische updates.','De tijdelijke installatie voor iPhone en iPad via TestFlight staat er nu met duidelijke uitleg bij, tot de App Store-versie beschikbaar is.']},
  {v:'1.48.79',datum:'2026-12-22',titel:'Niet meer dubbel inplannen en freelancers met beschikbaarheid in de roosterexport',punten:['Dezelfde medewerker of freelancer kan niet meer twee keer op dezelfde activiteit worden ingepland. Je krijgt dan de melding dat die persoon al ingepland staat; in de ploeglijst staat bij die namen “staat al ingepland”.','Een bestaande dienst wijzigen werkt gewoon zoals altijd.','In de roosterexport krijgt een freelancer nu ook een kolom als er in die maand alleen beschikbaarheid is opgegeven, zoals niet beschikbaar. Die dagen staan als x in zijn kolom.']},
  {v:'1.48.78',datum:'2026-12-19',titel:'iPhone & iPad via TestFlight bij App installeren',punten:['Op de pagina App installeren staat nu ook iPhone & iPad (TestFlight): installeer de gratis TestFlight-app van Apple en tik op de knop om Planning Posthuis te installeren.','Op een iPhone of iPad staat deze optie bovenaan; Zet op beginscherm blijft als alternatief beschikbaar.']},
  {v:'1.48.77',datum:'2026-12-19',titel:'AFAS-verlofkaart controleren (AI-controle)',punten:['Nieuw onder Jij → AFAS-verlofkaart (in het Meer-menu op mobiel): upload je AFAS Verlofkaart (pdf) om met één klik te controleren of je TvT- en vakantiesaldo gelijk lopen met Planning Posthuis.','Gebruikt de bestaande ondertekende Grok Bot-koppeling (type verlofkaart-controle) plus een deterministische vergelijking in de app: herkent openstaande diensten, al in AFAS verwerkte regels en een ontbrekend beginsaldo.','Privacy: de pdf wordt niet opgeslagen in Drive, de Sheet of logs, en personeelsnummers worden nooit bewaard of getoond. De app past niets automatisch aan.']},
