@@ -215,14 +215,13 @@ window.PP_INSTALL=function(pg,boot){
     if(plat.native)h+='<div class="banner info">Je gebruikt de Android-app al. Je hoeft niets meer te installeren.</div>';
     else if(plat.naam==='desktop')h+='<div class="banner info">Je gebruikt de desktop-app al. Je hoeft niets meer te installeren.</div>';
     else if(plat.pwa)h+='<div class="banner info">Je gebruikt de web-app al. Je hoeft niets meer te installeren.</div>';
-    // v1.48.78 / v1.48.80: iPhone & iPad (tijdelijk via TestFlight) + Mac (macOS)
-    var TF='https://testflight.apple.com/join/JV3gp6rx',ua=navigator.userAgent||'';
+    // v1.48.86: iPhone & iPad via de App Store + Mac (macOS)
+    var AS='https://apps.apple.com/nl/app/planning-posthuis/id6849673069',ua=navigator.userAgent||'';
     var isIOS=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1);
     var isMac=/Macintosh/.test(ua)&&!(navigator.maxTouchPoints>1);
-    var iosH='<h2 id="inst-ios">iPhone &amp; iPad (tijdelijk via TestFlight)</h2><p>De iPhone- en iPad-app is al te gebruiken via TestFlight, totdat de App Store-versie beschikbaar is.</p><ol class="inst-stappen">'+
-      '<li>Installeer de gratis <strong>TestFlight</strong>-app van Apple uit de App Store.</li>'+
-      '<li>Tik op de knop om <strong>Planning Posthuis</strong> te installeren: '+a(TF,'Installeren via TestFlight','btn small')+'<br><span class="tiny">Tik in TestFlight op “Accepteer” en daarna op “Installeer”. Log in met je e-mailadres en wachtwoord van de Planning Posthuis.</span></li></ol>'+
-      '<details><summary>Liever geen TestFlight? Zet de web-app op je beginscherm</summary><p>Open de Planning Posthuis in Safari, tik op de deelknop en kies <em>Zet op beginscherm</em>.</p></details>';
+    var iosH='<h2 id="inst-ios">iPhone &amp; iPad (App Store)</h2><p>De iPhone- en iPad-app staat in de App Store. Je installeert hem direct vanuit de App Store; TestFlight is niet meer nodig.</p>'+
+      '<p>'+a(AS,'Downloaden in de App Store','btn small')+'<br><span class="tiny">Tik in de App Store op “Download” en open daarna de app. Log in met je e-mailadres en wachtwoord van de Planning Posthuis.</span></p>'+
+      '<details><summary>Liever geen App Store? Zet de web-app op je beginscherm</summary><p>Open de Planning Posthuis in Safari, tik op de deelknop en kies <em>Zet op beginscherm</em>.</p></details>';
     var macH='<h2 id="inst-mac">Mac (macOS)</h2><p>Voor MacBook en iMac (Apple Silicon en Intel, macOS 11 of nieuwer). Download het .dmg-bestand, open het en sleep <strong>Planning Posthuis</strong> naar de map <em>Programma’s</em>. Updates komen daarna vanzelf binnen.</p>'+dlKnop(dl.macos,'macOS-app (.dmg) downloaden');
     var iosTonen=isIOS,macTonen=isMac;
     if(iosTonen)h+=iosH;
@@ -298,6 +297,7 @@ window.PP_INSTALL=function(pg,boot){
    Een samenvatting van meerdere oude versies mag: {v:'1.26 – 1.33', datum:'2026-12-05' (laatste datum), titel:'…', punten:[…], samenvatting:true}.
    Houd het neutraal: geen namen of persoonlijke situaties, geen details over beveiliging, geen AFAS-saldi of bedragen, geen interne discussies. Kort: liefst 2 tot 5 punten. */
 window.PP_CHANGELOG=[
+ {v:'1.48.86',datum:'2026-12-26',titel:'iPhone en iPad direct uit de App Store bij App installeren',punten:['Op de pagina App installeren staat bij iPhone & iPad nu de directe link naar de App Store.','De app is daarmee direct te installeren vanuit de App Store op iPhone en iPad; TestFlight is niet meer nodig.','Wie de app eerder via TestFlight heeft geïnstalleerd, kan hem gewoon blijven gebruiken en via de App Store bijwerken.']},
  {v:'1.48.85',datum:'2026-12-23',titel:'Rapportengeschiedenis en duidelijk verslag bij AFAS-verlofkaartcontrole',punten:['Elk gecontroleerd AFAS-verlofkaartrapport wordt voortaan als compact verslag opgeslagen (zonder pdf en zonder personeelsnummers) en is per medewerker terug te lezen onder Ingediende rapporten.','Het verslag toont nu een duidelijke driedeling: Wat klopt (groen), Mogelijke verschillen en Advies, met de uitgelezen AFAS- en app-regels nog steeds uitklapbaar.','Komt een positief TvT-verschil overeen met recent afgevinkt overwerk dat nog niet op de AFAS-verlofkaart staat, dan meldt de controle dit automatisch als mogelijk nog in afwachting van goedkeuring door Geert in AFAS.']},
   {v:'1.48.84',datum:'2026-12-23',titel:'Weekenddagen tellen zonder rooster niet meer mee bij vakantie en verlof',punten:['Bij een goedgekeurde vakantie-, verlof- of ziekmelding over een weekend worden zaterdag en zondag zonder geplande dienst niet meer meegeteld als contracturen ÷ 5 in het weekoverzicht en de AFAS-hulp.','Staat er op een zaterdag of zondag wél een geplande dienst (vanaf 2027), dan blijven de geroosterde uren en eventuele doorlopende ORT bij ziekte gewoon meetellen.']},
  {v:'1.48.83',datum:'2026-12-23',titel:'Freelancers met geblokkeerd oud account weer zichtbaar en AFAS-verlofkaart via tijdelijke ophaallink',punten:['Een actieve freelancer wordt niet meer verborgen als er nog een geblokkeerd oud medewerkersaccount met dezelfde voornaam bestaat, en het oude account verschijnt niet meer dubbel in het weekrooster.','Bij de AFAS-verlofkaartcontrole wordt de pdf niet meer direct in het webhookbericht meegestuurd, maar tijdelijk (maximaal 30 minuten, zonder Drive of Sheet) via een ondertekende ophaallink aangeboden en direct opgeruimd zodra de controle klaar is.']},
